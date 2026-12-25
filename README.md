@@ -34,7 +34,7 @@ The test sends 36 wheel movements of 120 px, waits 400 ms for settling and count
 
 ## Proposed upstream change
 
-[bridge.patch](bridge.patch) changes the default web ScrollView inside ReanimatedScrollBridge. It preserves the custom renderer and native throttle props. The outer consumer throttle remains unchanged. From a Legend List checkout, use git apply --check with the patch path before applying. The source patch was checked against the upstream main source. The browser tests use [prepare.mjs](prepare.mjs) to generate the equivalent bridge from the published ESM file without changing node_modules. The patch includes web, iOS and Android prop tests. It was built and tested separately against upstream e08ac92993c5038a3cdcb717f122472802363f9a. See [source validation](ISSUE.md#source-validation) for the separate results and platform limitations.
+[bridge.patch](bridge.patch) changes the default web ScrollView inside ReanimatedScrollBridge. It preserves the custom renderer and native throttle props. The outer consumer throttle remains unchanged. From a Legend List checkout, use git apply --check with the patch path before applying. The source patch was checked against the upstream main source. The browser tests use [prepare.mjs](prepare.mjs) to generate the equivalent bridge from the published ESM file without changing node_modules. The patch includes web, iOS and Android prop tests. It was built and tested separately against upstream e08ac92993c5038a3cdcb717f122472802363f9a. See [source build review](#source-build-review) and [upstream issue #672](https://github.com/LegendApp/legend-list/issues/672).
 
 ## Observed results with the published ESM reproduction
 
@@ -50,4 +50,4 @@ Playwright WebKit is a separate browser engine build. Safari and physical input 
 
 ## Source build review
 
-The supplied patch includes the bridge change and three prop tests. Type checking, lint, the package build and the full suite passed at the revision linked in the issue draft. The source build used the original published bridge as the baseline, with the same compiled list core for both paths. A separate custom-renderer run used the patched bridge. Each engine reported the full 4,320 px displacement and no uncaught page errors. The new native prop tests use mocks.
+The supplied patch includes the bridge change and three prop tests. Type checking, lint, the package build and the full suite passed at the revision above. The source build used the original published bridge as the baseline, with the same compiled list core for both paths. A separate custom-renderer run used the patched bridge. Each engine reported the full 4,320 px displacement and no uncaught page errors. The new native prop tests use mocks.
