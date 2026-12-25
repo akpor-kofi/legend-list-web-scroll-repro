@@ -1,0 +1,70 @@
+diff --git a/__tests__/integrations/reanimated.workletEvents.test.tsx b/__tests__/integrations/reanimated.workletEvents.test.tsx
+index 791db68..3f470a9 100644
+--- a/__tests__/integrations/reanimated.workletEvents.test.tsx
++++ b/__tests__/integrations/reanimated.workletEvents.test.tsx
+@@ -113,3 +113,33 @@ describe("AnimatedLegendList worklet event handlers", () => {
+         expect(lastLegendListProps.onScroll).toBe(listener);
+     });
+ });
++
++describe("Reanimated scroll bridge throttle", () => {
++    for (const os of ["ios", "android", "web"] as const) {
++        it(`passes the appropriate internal scroll throttle on ${os}`, async () => {
++            const { Platform } = await import("react-native");
++            const original = Platform.OS;
++            const throttles: number[] = [];
++            const observe = (props: { scrollEventThrottle: number }) => {
++                throttles.push(props.scrollEventThrottle);
++                return null;
++            };
++            registerReanimatedModuleMock({ createAnimatedComponent: createAnimatedComponentMock, ScrollView: observe });
++            const { AnimatedLegendList } = await import("../../src/integrations/reanimated?throttle-test");
++            try {
++                Object.assign(Platform, { OS: os });
++                act(() => {
++                    TestRenderer.create(
++                        <AnimatedLegendList data={["row"]} renderItem={() => null} scrollEventThrottle={16} />,
++                    );
++                });
++                act(() => {
++                    TestRenderer.create(lastLegendListProps.renderScrollComponent({ scrollEventThrottle: 0 }));
++                });
++                expect(throttles.at(-1)).toBe(os === "web" ? 1 : 0);
++            } finally {
++                Object.assign(Platform, { OS: original });
++            }
++        });
++    }
++});
+diff --git a/src/integrations/reanimated.tsx b/src/integrations/reanimated.tsx
+index 561256d..06c1868 100644
+--- a/src/integrations/reanimated.tsx
++++ b/src/integrations/reanimated.tsx
+@@ -1,6 +1,13 @@
+ import * as React from "react";
+ import { type ComponentProps, useCallback } from "react";
+-import { type LayoutChangeEvent, type ScrollViewProps, type StyleProp, View, type ViewStyle } from "react-native";
++import {
++    type LayoutChangeEvent,
++    Platform,
++    type ScrollViewProps,
++    type StyleProp,
++    View,
++    type ViewStyle,
++} from "react-native";
+ import Reanimated, {
+     type SharedValue,
+     useAnimatedRef,
+@@ -117,7 +124,11 @@ const ReanimatedScrollBridge = typedMemo(function ReanimatedScrollBridgeComponen
+             {scrollOffset && (
+                 <ReanimatedScrollOffsetTracker animatedScrollRef={animatedScrollRef} scrollOffset={scrollOffset} />
+             )}
+-            <ScrollComponent {...props} ref={combinedRef} />
++            <ScrollComponent
++                {...props}
++                ref={combinedRef}
++                scrollEventThrottle={Platform.OS === "web" && !renderScrollComponent ? 1 : props.scrollEventThrottle}
++            />
+         </>
+     );
+ });

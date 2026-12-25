@@ -1,0 +1,3 @@
+nodeLinker: hoisted
+minimumReleaseAgeExclude:
+  - '@legendapp/list@3.10.0'
